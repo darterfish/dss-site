@@ -7,3 +7,5 @@
 #dss-gf-tlc{max-height:36vh;overflow:auto;padding:6px;border-top:1px solid #555}#dss-gf-tlc[hidden]{display:none}#dss-gf-tlc summary{cursor:pointer}#dss-gf-tlc .dss-gf-tlc-job{padding:8px;margin:6px 0;border:1px solid #777;border-radius:5px}#dss-gf-tlc .dss-gf-map{display:flex;justify-content:space-between;gap:8px;margin:4px 0}#dss-gf-tlc button{margin:3px;white-space:normal}#dss-gf-tlc pre{white-space:pre-wrap;overflow-wrap:anywhere}
 
 #dss-gf-memory{max-height:36vh;overflow:auto;padding:6px;border-top:1px solid #555}#dss-gf-memory[hidden]{display:none}#dss-gf-memory textarea{width:100%;box-sizing:border-box}#dss-gf-memory section{border-top:1px solid #777;padding:6px;overflow-wrap:anywhere}#dss-gf-memory summary{cursor:pointer}
+
+#dss-gf-panel header strong{flex:1 0 100%;font-size:15px;letter-spacing:0;line-height:1.3}#dss-gf-panel .dss-gf-inline-disclosure{padding:0 8px 4px;font-size:11px;line-height:1.45}
