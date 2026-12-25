@@ -4,7 +4,7 @@
  const origin='https://gilfoyle.datasalesscience.com',asset='/gilfoyle/gilfoyle-head.png?v=2.4.0',greeting="I am Gilfoyle, Mark's AI virtual assistant. If you have an account, sign in and I can retain our conversations. Do not share sensitive information. Guest chat expires on screen after three minutes. Please enter your name and email if you would like Mark to follow up (optional).";
  const el=(tag,text='',id='')=>{const x=document.createElement(tag);if(id)x.id=id;if(text)x.textContent=text;return x;};
  const button=(text,fn)=>{const x=el('button',text);x.type='button';x.onclick=fn;return x;};
- const launcher=button('Gilfoyle',()=>toggle(panel.hidden));launcher.id='dss-gf-launcher';launcher.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','dss-gf-panel');
+ const launcher=button("Talk with Mark's AI VA",()=>toggle(panel.hidden));launcher.id='dss-gf-launcher';launcher.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','dss-gf-panel');
  const panel=el('section','','dss-gf-panel');panel.hidden=true;panel.setAttribute('aria-label','Gilfoyle assistant');
  const bar=el('header'),title=el('strong',"I'm Gilfoyle: Mark's AI VA / Chief of Staff"),signin=button('Sign in',()=>account?signout():showLogin());
  const expand=button('Expand',()=>{const b=panel.classList.toggle('dss-gf-expanded');expand.textContent=b?'Minimize':'Expand';});const close=button('×',()=>toggle(false));close.setAttribute('aria-label','Close Gilfoyle');const privacyLink=el('a','Privacy');privacyLink.href='/gilfoyle/privacy.html';privacyLink.target='_blank';privacyLink.rel='noopener noreferrer';bar.append(title,signin,expand,privacyLink,close);
