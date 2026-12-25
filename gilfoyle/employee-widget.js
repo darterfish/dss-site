@@ -1,7 +1,7 @@
-/* Gilfoyle 2.3.3 — guest chat and native, in-widget authentication. No iframe or JS-readable session secret. */
+/* Gilfoyle 2.3.4 — guest chat and native, in-widget authentication. No iframe or JS-readable session secret. */
 (()=>{
  if(document.getElementById('dss-gf-launcher'))return;
- const origin='https://gilfoyle.datasalesscience.com',asset='/gilfoyle/gilfoyle-head.png?v=2.3.3',greeting="I am Gilfoyle, Mark's AI virtual assistant. If you have an account, sign in and I can retain our conversations. Guest chat expires on screen after three minutes. Please enter your name and email if you would like Mark to follow up (optional).";
+ const origin='https://gilfoyle.datasalesscience.com',asset='/gilfoyle/gilfoyle-head.png?v=2.3.4',greeting="I am Gilfoyle, Mark's AI virtual assistant. If you have an account, sign in and I can retain our conversations. Guest chat expires on screen after three minutes. Please enter your name and email if you would like Mark to follow up (optional).";
  const el=(tag,text='',id='')=>{const x=document.createElement(tag);if(id)x.id=id;if(text)x.textContent=text;return x;};
  const button=(text,fn)=>{const x=el('button',text);x.type='button';x.onclick=fn;return x;};
  const launcher=button('Gilfoyle',()=>toggle(panel.hidden));launcher.id='dss-gf-launcher';launcher.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','dss-gf-panel');
@@ -114,6 +114,6 @@
  window.addEventListener('pagehide',()=>{if(!account)clearGuest();});
  window.addEventListener('pageshow',e=>{if(e.persisted&&!panel.hidden)checkAccount();});
  let probing=false;
- async function availability(){if(probing)return;probing=true;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),5000);let available=false;try{const r=await fetch(origin+'/guest-api/start',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,body:JSON.stringify({health:true})});const j=await response(r,'Unavailable');available=j.available===true&&['2.3.1','2.3.3'].includes(j.version);}catch{}finally{clearTimeout(timeout);probing=false;}if(!available&&!panel.hidden)toggle(false);launcher.hidden=!available;}
+ async function availability(){if(probing)return;probing=true;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),5000);let available=false;try{const r=await fetch(origin+'/guest-api/start',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,body:JSON.stringify({health:true})});const j=await response(r,'Unavailable');available=j.available===true&&(j.widget_api===1||(!('widget_api' in j)&&['2.3.1','2.3.3'].includes(j.version)));}catch{}finally{clearTimeout(timeout);probing=false;}if(!available&&!panel.hidden)toggle(false);launcher.hidden=!available;}
  signedUI();availability();setInterval(availability,15000);window.addEventListener('online',availability);window.addEventListener('offline',()=>{launcher.hidden=true;if(!panel.hidden)toggle(false);});document.addEventListener('visibilitychange',()=>{if(!document.hidden)availability();});
 })();
