@@ -1,10 +1,10 @@
-/* Gilfoyle 2.4.2d1 — guest chat and native, in-widget authentication. No iframe or JS-readable session secret. */
+/* Gilfoyle 2.4.2d2 — guest chat and native, in-widget authentication. No iframe or JS-readable session secret. */
 (()=>{
  if(document.getElementById('dss-gf-launcher'))return;
  const origin='https://gilfoyle.datasalesscience.com',asset='/gilfoyle/gilfoyle-head.png?v=2.4.0',greeting="I am Gilfoyle, Mark's AI virtual assistant. If you have an account, sign in and I can retain our conversations. Do not share sensitive information. Guest chat expires on screen after three minutes. Please enter your name and email if you would like Mark to follow up (optional).";
  const el=(tag,text='',id='')=>{const x=document.createElement(tag);if(id)x.id=id;if(text)x.textContent=text;return x;};
  const button=(text,fn)=>{const x=el('button',text);x.type='button';x.onclick=fn;return x;};
- const launcher=button("Talk with Mark's AI VA",()=>toggle(panel.hidden));launcher.id='dss-gf-launcher';launcher.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','dss-gf-panel');
+ const launcher=button("Talk with Mark's AI VA",()=>toggle(panel.hidden));launcher.id='dss-gf-launcher';launcher.title='Gilfoyle widget 2.4.2d2';launcher.dataset.widgetVersion='2.4.2d2';launcher.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','dss-gf-panel');
  const panel=el('section','','dss-gf-panel');panel.hidden=true;panel.setAttribute('aria-label','Gilfoyle assistant');
  const bar=el('header'),title=el('strong',"I'm Gilfoyle: Mark's AI VA / Chief of Staff"),signin=button('Sign in',()=>account?signout():showLogin());
  const expand=button('Full workspace',()=>{const b=panel.classList.toggle('dss-gf-expanded');expand.textContent=b?'Minimize':'Full workspace';});const close=button('×',()=>toggle(false));close.setAttribute('aria-label','Close Gilfoyle');const privacyLink=el('a','Privacy');privacyLink.href='/gilfoyle/privacy.html';privacyLink.target='_blank';privacyLink.rel='noopener noreferrer';bar.append(title,signin,expand,privacyLink,close);
@@ -64,28 +64,28 @@
  function saveBlob(blob,filename){const a=el('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
  function bubble(role,text){const article=el('article');article.className=role;if(role==='assistant'){const img=el('img');img.src=asset;img.alt='Gilfoyle';img.width=28;img.height=28;article.append(img)}const body=el('div',text);article.append(body);messages.append(article);messages.scrollTop=messages.scrollHeight;return body;}
  const attorneyPolls=new Map();
- function watchAttorney(body,text){
-   if(!account||!tlcAccess)return;
-   const id=text.match(/^Attorney intelligence — [^\n]+\nJob: ([a-f0-9]{32})\nStatus: /)?.[1];if(!id)return;
+ function watchAttorney(body,text,meta){
+   if(!account)return;
+   const id=meta?.id||text.match(/^Attorney intelligence — .*?\s+Job:\s*([a-f0-9]{32})\s+Status:/s)?.[1];if(!/^[a-f0-9]{32}$/.test(id||''))return;
    const k=context(),key=k.a+':'+k.c+':'+k.s+':'+id;
    let entry=attorneyPolls.get(key);if(entry){entry.bodies.add(body);body.textContent=entry.summary||'Following the existing attorney job…';return;}
-   entry={bodies:new Set([body]),attempts:0};attorneyPolls.set(key,entry);
+   entry={bodies:new Set([body]),attempts:0,errors:0};attorneyPolls.set(key,entry);
    body.textContent='Checking attorney job…';
    async function poll(){
      if(!valid(k)||panel.hidden){attorneyPolls.delete(key);return;}
      try{
        const r=await jobCall(k,'attorney-status',{job:id});if(!valid(k)||panel.hidden)return;
        if(r.id!==id)throw Error('Invalid job response');
-       const busy=['queued','running'].includes(r.stage);entry.summary=r.summary||r.answer;
+       const busy=['queued','running'].includes(r.stage);entry.summary=r.summary||r.answer;entry.errors=0;
        for(const b of entry.bodies){if(!b.isConnected)continue;b.textContent=r.summary||r.answer;
          if(!busy){const d=el('details'),sum=el('summary','Classification and job details');d.append(sum,el('pre',r.answer));
            if(r.match?.excluded?.length){const ex=el('details');ex.append(el('summary','Excluded experts'));for(const x of r.match.excluded)ex.append(el('p',x.name+': '+x.reasons.join('; ')));d.append(ex);}
-           b.append(d);if(b.parentElement===messages.lastElementChild)latest=r.answer;
+           b.append(d);if(b.parentElement===messages.lastElementChild)latest=r.summary||r.answer;
          }
        }
        if(busy&&++entry.attempts<220){setTimeout(poll,3500);return;}
        if(busy)for(const b of entry.bodies)if(b.isConnected)b.append(el('p','Job still running. Reopen conversation to resume status checks.'));
-     }catch(e){if(valid(k)&&!panel.hidden){for(const b of entry.bodies)if(b.isConnected)b.textContent='Job status unavailable. Reopen conversation to retry status (no new job).';if(e.status===401)authError(e);}}
+     }catch(e){if(valid(k)&&!panel.hidden){if(e.status===401){authError(e);}else if((!e.status||e.status===429||e.status>=500)&&++entry.errors<=4){for(const b of entry.bodies)if(b.isConnected)b.textContent='Status temporarily unavailable; retrying existing job…';setTimeout(poll,Math.min(15000,3500*entry.errors));return;}else{for(const b of entry.bodies)if(b.isConnected)b.replaceChildren(el('p','Job status unavailable. No new job started.'),button('Refresh existing result',()=>watchAttorney(b,text,{id})));}}}
      attorneyPolls.delete(key);
    }
    poll();
@@ -134,7 +134,7 @@
  async function submit(e){
     e.preventDefault();if(pending||checking||loginBusy||!loginForm.hidden)return;const text=input.value.trim();if(!text)return;if(!account&&!token&&!visitorEmail.checkValidity()){visitorEmail.reportValidity();return;}pending=true;signedUI();input.value='';const g=generation;clearTimeout(timer);bubble('user',text);const answer=bubble('assistant','');notice.textContent='Thinking…';
     try{
-        if(account){const a=account,c=conversation;const d=await native('chat',{account:a,conversation:c,message:text,attachments:[...chosen],deep:deep.checked});if(g!==generation||a!==account||c!==conversation)return;answer.textContent=d.answer;latest=d.answer;watchAttorney(answer,d.answer);notice.textContent='';messages.scrollTop=messages.scrollHeight;await listChats();if(d.tlc_job&&tlcAccess){panel.classList.add('dss-gf-expanded');expand.textContent='Minimize';showInline(d.tlc_job,context());}return;}
+        if(account){const a=account,c=conversation;const d=await native('chat',{account:a,conversation:c,message:text,attachments:[...chosen],deep:deep.checked});if(g!==generation||a!==account||c!==conversation)return;answer.textContent=d.answer;latest=d.answer;watchAttorney(answer,d.answer,d.attorney_job);notice.textContent='';messages.scrollTop=messages.scrollHeight;await listChats();if(d.tlc_job&&tlcAccess){panel.classList.add('dss-gf-expanded');expand.textContent='Minimize';showInline(d.tlc_job,context());}return;}
         if(!token){const s=await api('start',{report:true,name:visitorName.value.trim(),email:visitorEmail.value.trim(),referrer:document.referrer.slice(0,500)});if(g!==generation){closeGuestToken(s.session);return;}token=s.session;signedUI();}
         const d=await api('chat',{session:token,message:text});if(g!==generation)return;answer.textContent=d.answer;latest=d.answer;notice.textContent='';messages.scrollTop=messages.scrollHeight;expiry();
     }catch(err){if(g!==generation)return;answer.textContent='';if(err.status===410&&!account){clearGuest();fresh();notice.textContent='Guest session expired. Please ask again.';}else{authError(err);if(!account)expiry();}}
